@@ -1,3 +1,4 @@
 /vendor/
 /tmp/
 /host_test/build_config.rb.lock
+/host_test/build_config_tls.rb.lock

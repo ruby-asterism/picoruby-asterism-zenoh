@@ -333,12 +333,22 @@ its peer goes away. It needs git, a C compiler and CRuby with rake.
 (the router's timestamps reach `Sample#timestamp`): CRuby with a built
 asterism-zenoh checkout (`../asterism-zenoh`, or `ASTERISM_ZENOH_DIR`).
 
+`rake test_tls` builds the host mruby again with TLS links on
+(`tmp/mruby_build_tls`, over the Mbed TLS pinned in `host_test/MBEDTLS_PIN`,
+cloned into `vendor/mbedtls` and built with CMake; `MBEDTLS_DIR` for another
+checkout), starts a zenohd of ZENOH_PICO_PIN's release with mutual TLS in
+docker (a throwaway CA and certificates from CRuby's openssl) and sends
+queries, replies and puts of 1,950 to 16,000 bytes between two mruby clients
+through it: what is larger than a batch comes in fragments, and the
+receiver's link must stay up. It needs docker and cmake as well.
+
 ```
 rake                  # zenoh:fetch, mruby:fetch, build, test
 rake zenoh:fetch      # clone the zenoh-pico pinned in ZENOH_PICO_PIN into vendor/zenoh-pico
 rake mruby:fetch      # clone the mruby pinned in host_test/MRUBY_PIN into vendor/mruby
 rake build            # build it (tmp/mruby_build/host/bin/mruby)
 rake test_cruby       # against zenoh-c (asterism-zenoh)
+rake test_tls         # fragments over a zenohd with mutual TLS (docker, cmake)
 ZENOH_PICO_DIR=... MRUBY_DIR=... rake test   # use other checkouts
 ```
 
@@ -384,3 +394,6 @@ configuration names zenoh-pico reads.
 - **mruby**, used only by the host test (`rake test`): fetched from the
   commit pinned in `host_test/MRUBY_PIN` into `vendor/`. It is not part of
   the gem.
+- **Mbed TLS** (Apache-2.0), used only by `rake test_tls`: fetched from the
+  commit pinned in `host_test/MBEDTLS_PIN` into `vendor/`. Not part of the
+  gem either.

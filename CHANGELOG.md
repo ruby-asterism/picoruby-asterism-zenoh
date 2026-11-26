@@ -6,6 +6,21 @@ Ruby API for what both have.
 
 ## Unreleased
 
+- TLS links no longer drop the connection when a message comes in
+  fragments (one larger than a batch, 2048 bytes, such as a query or a put
+  of 2 KB or more from the router). zenoh-pico's client read asks for 0
+  bytes after a batch has filled its buffer exactly, which every fragment
+  but the last does; the TLS stream (POSIX and ESP-IDF) passed that to
+  `mbedtls_ssl_read()`, whose 0 it took for a closed connection, and shut
+  the socket down. A read with no room now reads as "nothing yet". The
+  next send then failed (`NET - Sending information through the socket
+  failed`) and the session reconnected; the message itself was never
+  answered. TCP links were not affected (their 0 is not taken as closed).
+  The ESP-IDF stream has the same change, not yet checked on a board.
+- `rake test_tls`: queries, replies and puts of 1,950 to 16,000 bytes
+  between two clients through a zenohd with mutual TLS (docker), on a host
+  build with TLS links over the Mbed TLS pinned in `host_test/MBEDTLS_PIN`.
+
 ## 0.4.2
 
 The Ruby API of asterism-zenoh 0.4.2 (CRuby) for what both have, with the

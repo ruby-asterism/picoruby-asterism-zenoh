@@ -1,0 +1,10 @@
+# The Mbed TLS `rake test_tls` builds the TLS host test with (Mbed TLS 3.x
+# with TLS 1.3 and PSA in its default configuration, which a zenohd with
+# mutual TLS needs). Not a requirement of the gem: a host build brings its
+# own Mbed TLS 3.x (Family mruby's native program uses picoruby-mbedtls's).
+# This is the release picoruby-mbedtls carries. MBEDTLS_DIR points the test
+# at another checkout instead. To update: bump the tag and commit, run
+# `rake test_tls`.
+repo: https://github.com/Mbed-TLS/mbedtls.git
+tag: v3.6.2
+commit: 107ea89daaefb9867ea9121002fbbdf926780e98

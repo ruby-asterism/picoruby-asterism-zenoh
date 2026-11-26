@@ -37,8 +37,9 @@
  *    (PICORUBY_ZENOH_SEND_TIMEOUT_MS). Upstream uses a blocking socket with
  *    no limit anywhere, so a silent peer stalls the caller for good.
  * 2. The plain read (the session's read task, on every poll) never waits:
- *    SIZE_MAX when nothing has arrived, 0 when the connection is closed or
- *    failed (the gem's link contract; upstream returned 0 for "nothing yet").
+ *    SIZE_MAX when nothing has arrived (or the caller's buffer has no room),
+ *    0 when the connection is closed or failed (the gem's link contract;
+ *    upstream returned 0 for "nothing yet").
  * 3. A failure ends: every Mbed TLS error other than "want read / want
  *    write" (a reset socket, an alert, a bad record) closes the read with 0
  *    and shuts the socket down, so zp_tcp_socket_closed() reports it and
@@ -474,6 +475,15 @@ static void zp_tls_broken(const _z_tls_socket_t *sock, int ret) {
 size_t _z_read_tls(const _z_tls_socket_t *sock, uint8_t *ptr, size_t len) {
     if (sock->_tls_ctx == NULL) {
         return 0;
+    }
+    /* No room in the caller's buffer: nothing to read now. zenoh-pico's
+     * client read asks with len 0 when its batch buffer was filled exactly
+     * (a full batch, as the router sends every fragment but the last) and it
+     * compacts the buffer only after a read that brought too little.
+     * mbedtls_ssl_read() returns 0 for len 0, which below would read as a
+     * closed connection and shut the socket down. */
+    if (len == 0) {
+        return SIZE_MAX;
     }
     int ret = mbedtls_ssl_read(&sock->_tls_ctx->ssl, ptr, len);
     if (ret > 0) {
